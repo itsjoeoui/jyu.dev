@@ -1,5 +1,3 @@
-# Quartz v5
+# Joey Yu
 
-You can find the website at [til.jyu.dev](https://til.jyu.dev) :)
-
-This website was generated using [Quartz 4](https://quartz.jzhao.xyz/)!
+My [personal site](https://jyu.dev), with blog posts and Today I Learned notes.
