@@ -1,18 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Quartz Plugins Configuration Schema",
-  "description": "Schema for validating quartz.plugins.json configuration files",
+  "description": "Schema for validating quartz.config.yaml (and legacy quartz.plugins.json) configuration files",
   "type": "object",
-  "required": ["configuration", "plugins"],
   "additionalProperties": false,
+  "if": {
+    "required": ["extends"]
+  },
+  "then": {
+    "properties": {
+      "plugins": {
+        "items": {
+          "required": ["source"]
+        }
+      }
+    }
+  },
+  "else": {
+    "required": ["configuration", "plugins"],
+    "properties": {
+      "configuration": {
+        "required": ["pageTitle", "enableSPA", "locale", "theme"]
+      },
+      "plugins": {
+        "items": {
+          "required": ["source", "enabled"]
+        }
+      }
+    }
+  },
   "properties": {
     "$schema": {
       "type": "string",
       "description": "JSON Schema reference"
     },
+    "extends": {
+      "description": "Start from another config and apply this file on top: \"default\" (quartz.config.default.yaml), a path relative to this file, an https:// URL (experimental), or a list of them (later ones win). Objects merge key by key, other values replace, null removes a key; plugin entries match the base entry of the same plugin by name. Keys starting with $ are reserved (except $schema). Without extends, this file is the whole configuration.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ]
+    },
     "configuration": {
       "type": "object",
-      "required": ["pageTitle", "enableSPA", "locale", "theme"],
       "additionalProperties": false,
       "properties": {
         "pageTitle": {
@@ -30,6 +68,12 @@
         "enablePopovers": {
           "type": "boolean",
           "description": "Enable hover popovers for links"
+        },
+        "prefetch": {
+          "type": "string",
+          "enum": ["viewport", "hover", "off"],
+          "default": "viewport",
+          "description": "Fetch pages before their links are followed: links on screen and pointed at (viewport), only links pointed at (hover), or never (off)"
         },
         "locale": {
           "type": "string",
@@ -165,8 +209,16 @@
           }
         },
         "analytics": {
-          "type": "object",
-          "description": "Analytics configuration"
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "description": "Analytics configuration"
+            }
+          ],
+          "description": "Analytics configuration (null to disable)"
         },
         "ignorePatterns": {
           "type": "array",
@@ -174,6 +226,184 @@
             "type": "string"
           },
           "description": "Patterns to ignore during processing"
+        },
+        "publishAssets": {
+          "type": "string",
+          "enum": ["all", "referenced"],
+          "default": "all",
+          "description": "Controls which assets are copied to public. \"all\" copies all non-markdown files; \"referenced\" only copies assets referenced by published pages"
+        },
+        "slugs": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How file paths become URLs (slugs).",
+          "properties": {
+            "stripDiacritics": {
+              "type": "boolean",
+              "default": false,
+              "description": "Strip accents and other diacritics from generated slugs (české/čeština.md → ceske/cestina). Applies to file and folder names, aliases and permalinks; links are resolved the same way."
+            }
+          }
+        },
+        "frontmatter": {
+          "description": "Built-in frontmatter parsing: titles, tags, aliases, dates, drafts. Default order 0.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Set to false to turn this built-in off (e.g. to replace it with a plugin)."
+                },
+                "order": {
+                  "type": "number",
+                  "description": "Position among plugins of the same category (same scale as plugin `order`)."
+                },
+                "delimiters": {
+                  "description": "Frontmatter delimiters. Default \"---\".",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "language": {
+                  "enum": ["yaml", "toml"],
+                  "description": "Frontmatter language. Default yaml."
+                }
+              }
+            }
+          ]
+        },
+        "links": {
+          "description": "Built-in link processing (formerly the crawl-links plugin): relative hrefs, link classes, outgoing links for backlinks and graph. Default order 60.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Set to false to turn this built-in off (e.g. to replace it with a plugin)."
+                },
+                "order": {
+                  "type": "number",
+                  "description": "Position among plugins of the same category (same scale as plugin `order`)."
+                },
+                "markdownLinkResolution": {
+                  "enum": ["absolute", "relative", "shortest"],
+                  "description": "How to resolve Markdown link paths. Default shortest."
+                },
+                "prettyLinks": {
+                  "type": "boolean",
+                  "description": "Strip folders from link text. Default true."
+                },
+                "openLinksInNewTab": {
+                  "type": "boolean",
+                  "description": "Open external links in a new tab. Default false."
+                },
+                "lazyLoad": {
+                  "type": "boolean",
+                  "description": "Lazy-load images, videos, audio and iframes. Default false."
+                },
+                "externalLinkIcon": {
+                  "type": "boolean",
+                  "description": "Show an icon after external links. Default true."
+                },
+                "disableBrokenWikilinks": {
+                  "type": "boolean",
+                  "description": "Add a `broken` class to internal links whose target does not exist, as Obsidian marks unresolved links. Default true."
+                }
+              }
+            }
+          ]
+        },
+        "drafts": {
+          "description": "Built-in draft handling (formerly the remove-draft plugin): pages with `draft: true` are not published.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Set to false to turn this built-in off (e.g. to replace it with a plugin)."
+                },
+                "order": {
+                  "type": "number",
+                  "description": "Position among plugins of the same category (same scale as plugin `order`)."
+                },
+                "publish": {
+                  "type": "boolean",
+                  "description": "Publish drafts anyway. Default false."
+                }
+              }
+            }
+          ]
+        },
+        "contentIndex": {
+          "description": "Built-in content index (formerly the content-index plugin): static/contentIndex.json, sitemap.xml and RSS.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Set to false to turn this built-in off (e.g. to replace it with a plugin)."
+                },
+                "order": {
+                  "type": "number",
+                  "description": "Position among plugins of the same category (same scale as plugin `order`)."
+                },
+                "enableSiteMap": {
+                  "type": "boolean",
+                  "description": "Emit sitemap.xml. Default true."
+                },
+                "enableRSS": {
+                  "type": "boolean",
+                  "description": "Emit an RSS feed. Default true."
+                },
+                "rssLimit": {
+                  "type": "number",
+                  "description": "Maximum number of RSS items. Default 10."
+                },
+                "rssFullHtml": {
+                  "type": "boolean",
+                  "description": "Full page HTML in RSS items. Default false."
+                },
+                "rssSlug": {
+                  "type": "string",
+                  "description": "RSS feed slug (index → index.xml). Default index."
+                },
+                "includeEmptyFiles": {
+                  "type": "boolean",
+                  "description": "Include pages without text. Default true."
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -182,7 +412,6 @@
       "description": "Array of plugin configurations",
       "items": {
         "type": "object",
-        "required": ["source", "enabled"],
         "additionalProperties": false,
         "properties": {
           "source": {
@@ -227,6 +456,36 @@
             "minimum": 0,
             "description": "Plugin execution order"
           },
+          "before": {
+            "description": "Plugin name(s) this plugin must run before. Checked against order: between plugins with the same order it decides, a contradiction with order is an error.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            ]
+          },
+          "after": {
+            "description": "Plugin name(s) this plugin must run after. Checked against order: between plugins with the same order it decides, a contradiction with order is an error.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            ]
+          },
           "options": {
             "type": "object",
             "additionalProperties": true,
@@ -238,12 +497,12 @@
             "properties": {
               "position": {
                 "type": "string",
-                "enum": ["left", "right", "beforeBody", "afterBody", "body"],
-                "description": "Layout position"
+                "enum": ["header", "beforeBody", "left", "right", "afterBody", "footer"],
+                "description": "Layout slot the plugin's component renders in"
               },
               "priority": {
                 "type": "number",
-                "description": "Layout priority"
+                "description": "Order within the slot (lower renders first). Defaults to the plugin's defaultPriority, else 50."
               },
               "display": {
                 "type": "string",
@@ -252,7 +511,7 @@
               },
               "condition": {
                 "type": "string",
-                "description": "Conditional display logic"
+                "description": "Render only when this condition holds. Built-in: is-index, not-index, is-folder-index, has-tags, has-backlinks, has-toc; plugins may register more. Prefix any condition with not- to negate it (not-has-tags)."
               },
               "group": {
                 "type": "string",
@@ -302,12 +561,25 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
+              "priority": {
+                "type": "number",
+                "description": "Explicit priority for the group (lower renders first). Defaults to the first member's priority."
+              },
               "direction": {
                 "type": "string",
+                "enum": ["row", "row-reverse", "column", "column-reverse"],
                 "description": "Flex direction"
               },
               "wrap": {
-                "type": "boolean",
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": ["nowrap", "wrap", "wrap-reverse"]
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ],
                 "description": "Flex wrap"
               },
               "gap": {
@@ -317,6 +589,21 @@
             }
           },
           "description": "Layout groups configuration"
+        },
+        "sidebars": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How each sidebar handles content taller than the screen: fit (default; one screen tall, components shrink and scroll), scroll (stays in view, scrolls itself), static (scrolls away with the page).",
+          "properties": {
+            "left": {
+              "enum": ["fit", "scroll", "static"],
+              "description": "Left sidebar mode"
+            },
+            "right": {
+              "enum": ["fit", "scroll", "static"],
+              "description": "Right sidebar mode"
+            }
+          }
         },
         "byPageType": {
           "type": "object",
@@ -333,7 +620,53 @@
               },
               "positions": {
                 "type": "object",
-                "description": "Position overrides for this page type"
+                "additionalProperties": false,
+                "properties": {
+                  "header": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "beforeBody": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "afterBody": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "left": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "right": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "footer": {
+                    "type": "array",
+                    "maxItems": 0
+                  }
+                },
+                "description": "Clear slots for this page type, e.g. right: []"
+              },
+              "template": {
+                "type": "string",
+                "description": "Page frame to use for this page type (e.g. default, full-width, minimal)"
+              },
+              "sidebars": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Sidebar modes for this page type (merged over layout.sidebars).",
+                "properties": {
+                  "left": {
+                    "enum": ["fit", "scroll", "static"],
+                    "description": "Left sidebar mode"
+                  },
+                  "right": {
+                    "enum": ["fit", "scroll", "static"],
+                    "description": "Right sidebar mode"
+                  }
+                }
               }
             }
           },

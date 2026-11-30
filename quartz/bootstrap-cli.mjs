@@ -1,12 +1,14 @@
 #!/usr/bin/env -S node --no-deprecation
-const [major] = process.versions.node.split(".").map(Number)
-if (major < 22) {
+const [major, minor] = process.versions.node.split(".").map(Number)
+if (major < 22 || (major === 22 && minor < 22)) {
   console.error(
-    `\nQuartz requires Node.js >= 22, but you are running Node.js ${process.version}.\n` +
+    `\nQuartz requires Node.js >= 22.22, but you are running Node.js ${process.version}.\n` +
       `Please upgrade: https://nodejs.org/\n`,
   )
   process.exit(1)
 }
+import { existsSync } from "fs"
+import { resolve } from "path"
 import yargs from "yargs"
 import { hideBin } from "yargs/helpers"
 import {
@@ -27,6 +29,7 @@ import {
   handlePluginDisable,
   handlePluginConfig,
   handlePluginPrune,
+  handlePluginDoctor,
 } from "./cli/plugin-git-handlers.js"
 import { CommonArgv, BuildArgv, CreateArgv, SyncArgv } from "./cli/args.js"
 import { version } from "./cli/constants.js"
@@ -39,8 +42,9 @@ async function launchTui() {
 
   if (!existsSync(tuiPath)) {
     console.error(
+      // installed from GitHub into .quartz/plugins (it is not published to npm)
       "TUI plugin not installed. Install with:\n" +
-        "  npx quartz plugin add @quartz-community/tui\n",
+        "  npx quartz plugin add github:quartz-community/tui\n",
     )
     process.exit(1)
   }
@@ -101,6 +105,15 @@ yargs(hideBin(process.argv))
   .command("build", "Build Quartz into a bundle of static HTML files", BuildArgv, async (argv) => {
     await handleBuild(argv)
   })
+  .command(
+    "info",
+    "Print Quartz version, environment and plugins (paste it into bug reports)",
+    { json: { boolean: true, default: false, describe: "Print JSON instead of Markdown" } },
+    async (argv) => {
+      const { handleInfo } = await import("./cli/info.js")
+      await handleInfo({ json: argv.json })
+    },
+  )
   .command("tui", "Launch interactive plugin manager", CommonArgv, async () => {
     await launchTui()
   })
@@ -110,6 +123,24 @@ yargs(hideBin(process.argv))
     (yargs) => {
       return (
         yargs
+          // like `build --config`: plugin commands read and write that config, and the
+          // quartz.lock.json next to it (cli/lockfile-path.js)
+          .option("config", {
+            string: true,
+            alias: ["C"],
+            global: true,
+            describe:
+              "path to the config file (default: ./quartz.config.yaml); quartz.lock.json is next to it",
+          })
+          .middleware((argv) => {
+            if (!argv.config) return
+            const resolved = resolve(argv.config)
+            if (!existsSync(resolved)) {
+              console.error(`Config file not found: ${resolved}`)
+              process.exit(1)
+            }
+            process.env.QUARTZ_CONFIG_PATH = resolved
+          })
           .command(
             "install [names..]",
             "Install plugins from lockfile or config",
@@ -194,16 +225,39 @@ yargs(hideBin(process.argv))
           )
           .command(
             "config <name>",
-            "View or set plugin configuration",
+            "View or set plugin options",
             {
               ...CommonArgv,
               set: {
                 string: true,
-                describe: "Set a config value (key=value)",
+                array: true,
+                describe:
+                  "Set an option (key=value; value is parsed as JSON when possible; nested keys with a.b=value). Repeatable",
+              },
+              unset: {
+                string: true,
+                array: true,
+                describe: "Remove an option so the plugin default applies. Repeatable",
               },
             },
             async (argv) => {
-              await handlePluginConfig(argv.name, { set: argv.set })
+              await handlePluginConfig(argv.name, { set: argv.set, unset: argv.unset })
+            },
+          )
+          .command(
+            "doctor",
+            "Check plugin config, lockfile and installs for problems",
+            {
+              ...CommonArgv,
+              fix: {
+                boolean: true,
+                default: false,
+                describe:
+                  "Rewrite quartz.config.yaml for plugins that are now built into Quartz (keeps comments)",
+              },
+            },
+            async (argv) => {
+              await handlePluginDoctor({ verbose: argv.verbose, fix: argv.fix })
             },
           )
           .command(
@@ -274,11 +328,44 @@ yargs(hideBin(process.argv))
       )
     },
     async (argv) => {
+      if (argv.subcommand !== undefined) {
+        const known = [
+          "install",
+          "add",
+          "remove",
+          "list",
+          "enable",
+          "disable",
+          "config",
+          "prune",
+          "doctor",
+        ]
+        const { suggestClosest } = await import("./cli/plugin-validation.js")
+        const suggestion = suggestClosest(String(argv.subcommand), known)
+        console.error(
+          `Unknown plugin command "${argv.subcommand}".` +
+            (suggestion ? ` Did you mean "quartz plugin ${suggestion}"?` : "") +
+            `\nRun 'npx quartz plugin --help' to see all commands.`,
+        )
+        process.exitCode = 1
+        return
+      }
       if (!argv._.includes("plugin") || argv._.length > 1) return
       await handlePluginStatus()
     },
   )
   .showHelpOnFail(true)
+  .fail((msg, err, y) => {
+    // A mistake in quartz.config.yaml (an `extends` error names the file and the key): the
+    // message says what to fix, so print it without the usage text, which is about arguments.
+    if (err?.name === "ConfigExtendsError") {
+      console.error(`✗ ${err.message}`)
+      process.exit(1)
+    }
+    y.showHelp()
+    console.error(err ?? msg)
+    process.exit(1)
+  })
   .help()
   .strict()
   .demandCommand().argv
