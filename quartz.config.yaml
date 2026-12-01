@@ -2,6 +2,35 @@ extends: default
 configuration:
   pageTitle: Joey Yu
   baseUrl: jyu.dev
+  theme:
+    typography:
+      header: Space Grotesk
+      body: Inter
+      code: IBM Plex Mono
+    colors:
+      lightMode:
+        light: "#fffbf5"
+        lightgray: "#dde3eb"
+        gray: "#707985"
+        darkgray: "#414b59"
+        dark: "#202f45"
+        secondary: "#2563eb"
+        tertiary: "#c65a16"
+        highlight: "#2563eb0d"
+        textHighlight: "#ffda7980"
+      darkMode:
+        light: "#18212e"
+        lightgray: "#344357"
+        gray: "#9eafc4"
+        darkgray: "#cdd8e6"
+        dark: "#eef4fc"
+        secondary: "#8db8ff"
+        tertiary: "#ffb579"
+        highlight: "#8db8ff12"
+        textHighlight: "#97753e70"
 plugins:
   - source: "@quartz-community/footer"
     enabled: false
+  - source: "@quartz-community/content-meta"
+    layout:
+      condition: not-index
