@@ -1,0 +1,7 @@
+{
+  "name": "til",
+  "account_id": "d71f7e6bf166ea8954ecdade9246e442",
+  "main": "index.js",
+  "compatibility_date": "2025-11-03",
+  "routes": [{ "pattern": "til.jyu.dev", "custom_domain": true }]
+}

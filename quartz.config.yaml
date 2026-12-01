@@ -1,0 +1,7 @@
+extends: default
+configuration:
+  pageTitle: Joey Yu
+  baseUrl: jyu.dev
+plugins:
+  - source: "@quartz-community/footer"
+    enabled: false
