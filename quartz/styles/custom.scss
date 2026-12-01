@@ -207,3 +207,40 @@ body[data-slug="index"] article > p:first-of-type {
     background: var(--light);
   }
 }
+
+// Sunny accents and pastel surfaces belong only to the light palette.
+:root:not([saved-theme="dark"]) {
+  body {
+    border-top-color: #ffad42;
+  }
+
+  .article-title::after {
+    width: 4.5rem;
+    height: 8px;
+    background: #ffad42;
+  }
+
+  .page-title a {
+    text-decoration-color: #ffad42;
+  }
+
+  .graph > .graph-outer {
+    background: #edf8ff;
+    border-color: #b9ddec;
+    box-shadow: 5px 5px 0 #ffe2a3;
+  }
+
+  .search > .search-button {
+    background: #edf8ff;
+    border-color: #b9ddec;
+  }
+
+  .page article pre {
+    background: #edf8ff;
+    border-top-color: #ffad42;
+  }
+
+  .page article h2 {
+    text-decoration-color: #ffe2a3;
+  }
+}

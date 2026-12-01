@@ -9,15 +9,15 @@ configuration:
       code: IBM Plex Mono
     colors:
       lightMode:
-        light: "#fffbf5"
-        lightgray: "#dde3eb"
-        gray: "#707985"
-        darkgray: "#414b59"
-        dark: "#202f45"
-        secondary: "#2563eb"
-        tertiary: "#c65a16"
-        highlight: "#2563eb0d"
-        textHighlight: "#ffda7980"
+        light: "#fffdf7"
+        lightgray: "#d5e8ef"
+        gray: "#667780"
+        darkgray: "#354e5b"
+        dark: "#173e55"
+        secondary: "#006ca8"
+        tertiary: "#bc4800"
+        highlight: "#006ca80d"
+        textHighlight: "#ffe18c99"
       darkMode:
         light: "#18212e"
         lightgray: "#344357"
