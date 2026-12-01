@@ -244,3 +244,27 @@ body[data-slug="index"] article > p:first-of-type {
     text-decoration-color: #ffe2a3;
   }
 }
+
+// The topic index supplies a richer replacement for the generated folder list.
+body[data-slug="algorithms/index"] .page-listing,
+body[data-slug="algorithms"] .page-listing {
+  display: none;
+}
+
+.recent-notes {
+  margin-block: 2.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 16px;
+  background: var(--highlight);
+  min-width: 0;
+
+  > h3 {
+    font-family: var(--headerFont);
+    font-size: 1.3rem;
+  }
+
+  > ul.recent-ul {
+    min-width: 0;
+  }
+}

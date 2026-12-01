@@ -1,5 +1,5 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
-import { Explorer } from "./.quartz/plugins"
+import { Explorer, RecentNotes } from "./.quartz/plugins"
 
 Explorer({
   // This callback is serialized for the browser; keep it self-contained.
@@ -18,6 +18,10 @@ Explorer({
       sensitivity: "base",
     })
   },
+})
+
+RecentNotes({
+  filter: (page) => page.slug !== "index" && !page.slug?.endsWith("/index"),
 })
 
 const config = await loadQuartzConfig()

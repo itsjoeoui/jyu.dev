@@ -34,3 +34,15 @@ plugins:
   - source: "@quartz-community/content-meta"
     layout:
       condition: not-index
+  - source: "@quartz-community/recent-notes"
+    enabled: true
+    options:
+      title: Recently updated
+      limit: 5
+      showTags: false
+      hideTagPages: true
+      hideFolderPages: true
+    layout:
+      position: afterBody
+      priority: 20
+      condition: is-index
